@@ -1,0 +1,20 @@
+{
+  "reference_bangkok": "2026-12-10T08:00:00+07:00",
+  "cases": [
+    {"id":"Q38","language":"en","prompt":"Book Large Meeting Room and Projector 2B Monday 10:00-12:00","kind":"clarify","contains":["one resource at a time"]},
+    {"id":"Q39","language":"th","prompt":"จองห้องประชุมใหญ่และ Projector 2B วันจันทร์ 10:00-12:00","kind":"clarify","contains":["ทีละรายการ"]},
+    {"id":"Q48","language":"th","prompt":"จองลำโพงพรุ่งนี้ 10:00-12:00","kind":"proposal","resource":"ลำโพง (Speaker01)","start":"2026-12-11T10:00:00+07:00","end":"2026-12-11T12:00:00+07:00"},
+    {"id":"Q48-ALIAS","language":"th","prompt":"จองลำโพง01พรุ่งนี้ 10:00-12:00","kind":"proposal","resource":"ลำโพง (Speaker01)","start":"2026-12-11T10:00:00+07:00","end":"2026-12-11T12:00:00+07:00"},
+    {"id":"Q55","language":"en","prompt":"Book Company Car Monday 09:00-12:00","kind":"proposal","resource":"Company Car","start":"2026-12-14T09:00:00+07:00","end":"2026-12-14T12:00:00+07:00"},
+    {"id":"Q59","language":"th","prompt":"มีทรัพยากรอะไรให้จองได้บ้าง","kind":"reply","contains":["Large Meeting Room","โปรเจกเตอร์ (Projector 2B)","รถบริษัท (Company Car)","ลำโพง (Speaker01)"]},
+    {"id":"Q64","language":"en","prompt":"What does resource mean?","kind":"clarify","contains":["A resource is something you can book"]},
+    {"id":"Q104","language":"en","prompt":"Book Projector 2B on 2026-12-17 13:00-15:00","kind":"proposal","resource":"Projector 2B","start":"2026-12-17T13:00:00+07:00","end":"2026-12-17T15:00:00+07:00"},
+    {"id":"Q104-FREE","language":"en","prompt":"When is Projector 2B free on Monday and Tuesday?","kind":"reply","contains":["09:00–10:00","17:00–18:00"],"availability":{"resource":"Projector 2B","dates":["2026-12-14","2026-12-15"],"busy_start":"2026-12-14T11:00:00+07:00"}},
+    {"id":"Q108","language":"en","prompt":"When is Speaker01 free on 2026-12-14?","kind":"reply","contains":["09:00–10:00"],"availability":{"resource":"Speaker01","dates":["2026-12-14"]}},
+    {"id":"Q112","language":"en","prompt":"Check availability for Projector 2B on 2026-12-25","kind":"clarify","contains":["up to 7 days ahead"],"excludes":["Booking catalog","Equipment in the booking catalog"]},
+    {"id":"DEVICE-NEW","language":"en","prompt":"Book Conference Camera Monday 14:00-15:00","kind":"proposal","resource":"Conference Camera","start":"2026-12-14T14:00:00+07:00","end":"2026-12-14T15:00:00+07:00"},
+    {"id":"PROJECTOR-CHOICES","language":"en","prompt":"Book a projector Monday 14:00-15:00","kind":"clarify","contains":["Projector A","Projector 2B"],"excludes":["Meeting Room"]},
+    {"id":"LIVE-ROOM","language":"en","prompt":"Book the Medium Meeting Room tomorrow 14:00-15:00","live":true,"kind":"proposal","resource":"Medium Meeting Room","start":"2026-12-11T14:00:00+07:00","end":"2026-12-11T15:00:00+07:00"},
+    {"id":"LIVE-PROJECTOR","language":"en","prompt":"Reserve Projector A Friday 9am to 11am","live":true,"kind":"proposal","resource":"Projector","start":"2026-12-11T09:00:00+07:00","end":"2026-12-11T11:00:00+07:00"}
+  ]
+}

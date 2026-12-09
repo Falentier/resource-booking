@@ -31,7 +31,7 @@ function Start-ServiceProcess {
     if ($existing) {
         Assert-BookingPort $Name
         if (!(Test-Endpoint $HealthUrl $ExpectedStatus)) {
-            throw "$Name on port $port is not ready. Run .\Stop-Booking.ps1 and retry."
+            throw "$Name on port $port is not ready. Run .\runtime\Stop-Booking.ps1 from the repository root and retry."
         }
         Write-Host "$Name is already ready for this checkout."
         return
@@ -68,12 +68,12 @@ function Start-ServiceProcess {
 
 foreach ($name in $bookingServicePorts.Keys) { Assert-BookingPort $name }
 
-$backend = Join-Path $PSScriptRoot 'backend'
+$backend = Join-Path $bookingCheckoutRoot 'backend'
 $python = Join-Path $backend '.venv\Scripts\python.exe'
 if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
     throw 'Backend environment is missing. Follow README.md step 1 from the repository root.'
 }
-$frontend = Join-Path $PSScriptRoot 'frontend'
+$frontend = Join-Path $bookingCheckoutRoot 'frontend'
 $vite = Join-Path $frontend 'node_modules\vite\bin\vite.js'
 if (!(Test-Path -LiteralPath $vite -PathType Leaf)) {
     throw 'Frontend dependencies are missing. Run npm.cmd ci --prefix .\frontend from the repository root.'
@@ -95,8 +95,8 @@ $modelDirectory = Join-Path $modelFiles 'b12969-vulkan'
 $modelServer = Join-Path $modelDirectory 'llama-server.exe'
 $model = Join-Path $modelFiles 'typhoon2.5-qwen3-4b-q4_k_m.gguf'
 $template = Join-Path $PSScriptRoot 'booking-tool-chat.jinja'
-$adapter = Join-Path $PSScriptRoot 'model-fine-tuning\thai-lexicon\adapter-r8\adapter-f16.gguf'
-$adapterHash = '3a9cb54906be10d94a00e6650b89cf9991d20c2726bf9e1f4bffbaafb678e2ba'
+$adapter = Join-Path $bookingCheckoutRoot 'model-fine-tuning\device-variants\adapter-r8\adapter-f16.gguf'
+$adapterHash = 'fb8e20cfd7d1a3c1c165e194c64c9c0cdda4e795e7e1b43646e16382275f58e6'
 $adapterScale = 1.0
 foreach ($file in @($modelServer, $model, $template, $adapter)) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing Typhoon runtime file: $file" }

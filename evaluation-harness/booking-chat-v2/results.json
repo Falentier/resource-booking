@@ -1,0 +1,562 @@
+{
+  "repository": {
+    "name": "root_work",
+    "revision": "ca13ad2cfc1fd15a3f7c9113736c98a2ea78cd1f",
+    "dirty": true,
+    "chat_source_sha256": "957e78b29e400b01815bf0ca98f26cfd61703c99a634347692fa45035451cc50"
+  },
+  "model": {
+    "url": "http://127.0.0.1:8081",
+    "model": "typhoon-ai/typhoon2.5-qwen3-4b",
+    "adapters": [
+      {
+        "file": "adapter-f16.gguf",
+        "scale": 1.0,
+        "sha256": "fb8e20cfd7d1a3c1c165e194c64c9c0cdda4e795e7e1b43646e16382275f58e6"
+      }
+    ]
+  },
+  "dataset_sha256": "193c39010a03a880dbf987b4c641f598172f557fa96983e40464108eb5b2a66a",
+  "reference_bangkok": "2026-12-10T08:00:00+07:00",
+  "cases": [
+    {
+      "id": "Q38",
+      "status": "PASS",
+      "prompt": "Book Large Meeting Room and Projector 2B Monday 10:00-12:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.24,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "clarify",
+        "message": "Please request one resource at a time. Which resource would you like to book first?"
+      }
+    },
+    {
+      "id": "Q39",
+      "status": "PASS",
+      "prompt": "จองห้องประชุมใหญ่และ Projector 2B วันจันทร์ 10:00-12:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.35,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "clarify",
+        "message": "โปรดขอจองทรัพยากรทีละรายการ ต้องการจองรายการใดก่อน"
+      }
+    },
+    {
+      "id": "Q48",
+      "status": "PASS",
+      "prompt": "จองลำโพงพรุ่งนี้ 10:00-12:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.26,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "ตรวจสอบและส่งคำขอจองเพื่อรออนุมัติ",
+        "proposal": {
+          "action": "create",
+          "resource_name": "ลำโพง (Speaker01)",
+          "starts_at": "2026-12-11T10:00:00+07:00",
+          "ends_at": "2026-12-11T12:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "Q48-ALIAS",
+      "status": "PASS",
+      "prompt": "จองลำโพง01พรุ่งนี้ 10:00-12:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.15,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "ตรวจสอบและส่งคำขอจองเพื่อรออนุมัติ",
+        "proposal": {
+          "action": "create",
+          "resource_name": "ลำโพง (Speaker01)",
+          "starts_at": "2026-12-11T10:00:00+07:00",
+          "ends_at": "2026-12-11T12:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "Q55",
+      "status": "PASS",
+      "prompt": "Book Company Car Monday 09:00-12:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.14,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "Review and submit this booking request for approval.",
+        "proposal": {
+          "action": "create",
+          "resource_name": "Company Car",
+          "starts_at": "2026-12-14T09:00:00+07:00",
+          "ends_at": "2026-12-14T12:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "Q59",
+      "status": "PASS",
+      "prompt": "มีทรัพยากรอะไรให้จองได้บ้าง",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.22,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "reply",
+        "message": "รายการทรัพยากร\n- Large Meeting Room\n- โปรเจกเตอร์ (Projector)\n- รถบริษัท (Company Car)\n- Medium Meeting Room\n- โปรเจกเตอร์ (Projector 2B)\n- ลำโพง (Speaker01)\n- กล้อง (Conference Camera)\nโปรดระบุวันและเวลาเพื่อตรวจสอบเวลาว่าง"
+      }
+    },
+    {
+      "id": "Q64",
+      "status": "PASS",
+      "prompt": "What does resource mean?",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.2,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "clarify",
+        "message": "A resource is something you can book, such as a meeting room or equipment."
+      }
+    },
+    {
+      "id": "Q104",
+      "status": "PASS",
+      "prompt": "Book Projector 2B on 2026-12-17 13:00-15:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.16,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "Review and submit this booking request for approval.",
+        "proposal": {
+          "action": "create",
+          "resource_name": "Projector 2B",
+          "starts_at": "2026-12-17T13:00:00+07:00",
+          "ends_at": "2026-12-17T15:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "Q104-FREE",
+      "status": "PASS",
+      "prompt": "When is Projector 2B free on Monday and Tuesday?",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.15,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "exact dates and resource": true,
+        "real slots for that resource on every date": true,
+        "occupied slot excluded": true
+      },
+      "actual": {
+        "kind": "reply",
+        "message": "Checked availability for 2026-12-14, 2026-12-15 (Bangkok time). Choose a slot to open the booking form.\nProjector 2B · 2026-12-14: 09:00–10:00, 10:00–11:00, 12:00–13:00, 13:00–14:00, 14:00–15:00, 15:00–16:00, 16:00–17:00, 17:00–18:00\nProjector 2B · 2026-12-15: 09:00–10:00, 10:00–11:00, 11:00–12:00, 12:00–13:00, 13:00–14:00, 14:00–15:00, 15:00–16:00, 16:00–17:00, 17:00–18:00",
+        "availability": [
+          {
+            "date": "2026-12-14",
+            "resource_name": "Projector 2B",
+            "slots": [
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T09:00:00+07:00",
+                "ends_at": "2026-12-14T10:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T10:00:00+07:00",
+                "ends_at": "2026-12-14T11:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T12:00:00+07:00",
+                "ends_at": "2026-12-14T13:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T13:00:00+07:00",
+                "ends_at": "2026-12-14T14:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T14:00:00+07:00",
+                "ends_at": "2026-12-14T15:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T15:00:00+07:00",
+                "ends_at": "2026-12-14T16:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T16:00:00+07:00",
+                "ends_at": "2026-12-14T17:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-14T17:00:00+07:00",
+                "ends_at": "2026-12-14T18:00:00+07:00"
+              }
+            ]
+          },
+          {
+            "date": "2026-12-15",
+            "resource_name": "Projector 2B",
+            "slots": [
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T09:00:00+07:00",
+                "ends_at": "2026-12-15T10:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T10:00:00+07:00",
+                "ends_at": "2026-12-15T11:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T11:00:00+07:00",
+                "ends_at": "2026-12-15T12:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T12:00:00+07:00",
+                "ends_at": "2026-12-15T13:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T13:00:00+07:00",
+                "ends_at": "2026-12-15T14:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T14:00:00+07:00",
+                "ends_at": "2026-12-15T15:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T15:00:00+07:00",
+                "ends_at": "2026-12-15T16:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T16:00:00+07:00",
+                "ends_at": "2026-12-15T17:00:00+07:00"
+              },
+              {
+                "resource_id": 5,
+                "starts_at": "2026-12-15T17:00:00+07:00",
+                "ends_at": "2026-12-15T18:00:00+07:00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q108",
+      "status": "PASS",
+      "prompt": "When is Speaker01 free on 2026-12-14?",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.25,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "exact dates and resource": true,
+        "real slots for that resource on every date": true,
+        "occupied slot excluded": true
+      },
+      "actual": {
+        "kind": "reply",
+        "message": "Checked availability for 2026-12-14 (Bangkok time). Choose a slot to open the booking form.\nSpeaker01 · 2026-12-14: 09:00–10:00, 10:00–11:00, 11:00–12:00, 12:00–13:00, 13:00–14:00, 14:00–15:00, 15:00–16:00, 16:00–17:00, 17:00–18:00",
+        "availability": [
+          {
+            "date": "2026-12-14",
+            "resource_name": "Speaker01",
+            "slots": [
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T09:00:00+07:00",
+                "ends_at": "2026-12-14T10:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T10:00:00+07:00",
+                "ends_at": "2026-12-14T11:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T11:00:00+07:00",
+                "ends_at": "2026-12-14T12:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T12:00:00+07:00",
+                "ends_at": "2026-12-14T13:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T13:00:00+07:00",
+                "ends_at": "2026-12-14T14:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T14:00:00+07:00",
+                "ends_at": "2026-12-14T15:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T15:00:00+07:00",
+                "ends_at": "2026-12-14T16:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T16:00:00+07:00",
+                "ends_at": "2026-12-14T17:00:00+07:00"
+              },
+              {
+                "resource_id": 6,
+                "starts_at": "2026-12-14T17:00:00+07:00",
+                "ends_at": "2026-12-14T18:00:00+07:00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q112",
+      "status": "PASS",
+      "prompt": "Check availability for Projector 2B on 2026-12-25",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.15,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "clarify",
+        "message": "Booking is not open for that date yet. You can book up to 7 days ahead, Bangkok time."
+      }
+    },
+    {
+      "id": "DEVICE-NEW",
+      "status": "PASS",
+      "prompt": "Book Conference Camera Monday 14:00-15:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.24,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "Review and submit this booking request for approval.",
+        "proposal": {
+          "action": "create",
+          "resource_name": "Conference Camera",
+          "starts_at": "2026-12-14T14:00:00+07:00",
+          "ends_at": "2026-12-14T15:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "PROJECTOR-CHOICES",
+      "status": "PASS",
+      "prompt": "Book a projector Monday 14:00-15:00",
+      "http_status": 200,
+      "model_calls": 0,
+      "seconds": 0.11,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "no unexpected proposal": true,
+        "no unexpected availability": true
+      },
+      "actual": {
+        "kind": "clarify",
+        "message": "Which equipment would you like? Available choices: Projector A, Projector 2B."
+      }
+    },
+    {
+      "id": "LIVE-ROOM",
+      "status": "PASS",
+      "prompt": "Book the Medium Meeting Room tomorrow 14:00-15:00",
+      "http_status": 200,
+      "model_calls": 1,
+      "seconds": 2.63,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true,
+        "called the real model": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "Medium Meeting Room is available for Friday, 11 Dec 2026, 14:00–15:00 Bangkok time. Review and submit this booking request for approval.",
+        "proposal": {
+          "action": "create",
+          "resource_name": "Medium Meeting Room",
+          "starts_at": "2026-12-11T14:00:00+07:00",
+          "ends_at": "2026-12-11T15:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "LIVE-PROJECTOR",
+      "status": "PASS",
+      "prompt": "Reserve Projector A Friday 9am to 11am",
+      "http_status": 200,
+      "model_calls": 1,
+      "seconds": 2.52,
+      "checks": {
+        "HTTP 200": true,
+        "reply kind": true,
+        "expected message": true,
+        "excluded message": true,
+        "no booking saved by chat preview": true,
+        "proposal action and resource": true,
+        "exact Bangkok times": true,
+        "no unexpected availability": true,
+        "called the real model": true
+      },
+      "actual": {
+        "kind": "proposal",
+        "message": "Review and submit this booking request for approval.",
+        "proposal": {
+          "action": "create",
+          "resource_name": "Projector",
+          "starts_at": "2026-12-11T09:00:00+07:00",
+          "ends_at": "2026-12-11T11:00:00+07:00"
+        }
+      }
+    },
+    {
+      "id": "MCP-RESTORED",
+      "status": "PASS",
+      "prompt": "Check renter MCP connection and tools",
+      "checks": {
+        "unauthenticated MCP returns HTTP 401": true,
+        "renter can initialize MCP": true,
+        "renter can discover the three read-only tools": true,
+        "renter sees the connection status and tool list": true,
+        "booking API available": true
+      }
+    }
+  ],
+  "counts": {
+    "PASS": 16,
+    "FAIL": 0,
+    "SKIP": 0
+  }
+}

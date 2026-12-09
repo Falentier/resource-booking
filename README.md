@@ -8,7 +8,7 @@ Renters can submit a request through the form or through Thai and English bookin
 
 ### 1. Install both sets of dependencies
 
-Open PowerShell **in the cloned repository root**, where you can see `Start-Booking.ps1`, `requirements.txt`, and `frontend/`. Install Python 3.12, Node.js 22 or newer with npm, and PostgreSQL with `btree_gist` available. The versions used to verify the app were Python 3.12.1, Node.js 24.19.0, npm 11.17.0, and PostgreSQL 19.0.
+Open PowerShell **in the cloned repository root**, where you can see `requirements.txt`, `frontend/`, and `runtime/`. Install Python 3.12, Node.js 22 or newer with npm, and PostgreSQL with `btree_gist` available. The versions used to verify the app were Python 3.12.1, Node.js 24.19.0, npm 11.17.0, and PostgreSQL 19.0.
 
 ```powershell
 python -m venv .\backend\.venv
@@ -86,7 +86,7 @@ If setup or startup reports `password authentication failed for user "booking_ap
 
 ### Optional: enable Booking Chat
 
-Download the **Windows x64 (Vulkan)** archive from [llama.cpp b12969](https://github.com/ggml-org/llama.cpp/releases/tag/b12969) and extract it to `%LOCALAPPDATA%\RoomBookingLLM\b12969-vulkan`. Save the [official Typhoon 2.5 Qwen3 4B Q4_K_M weights](https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf/blob/main/typhoon2.5-qwen3-4b-q4_k_m.gguf) as `%LOCALAPPDATA%\RoomBookingLLM\typhoon2.5-qwen3-4b-q4_k_m.gguf`. The [tool template](booking-tool-chat.jinja) and the LoRA adapter are included in the clone.
+Download the **Windows x64 (Vulkan)** archive from [llama.cpp b12969](https://github.com/ggml-org/llama.cpp/releases/tag/b12969) and extract it to `%LOCALAPPDATA%\RoomBookingLLM\b12969-vulkan`. Save the [official Typhoon 2.5 Qwen3 4B Q4_K_M weights](https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf/blob/main/typhoon2.5-qwen3-4b-q4_k_m.gguf) as `%LOCALAPPDATA%\RoomBookingLLM\typhoon2.5-qwen3-4b-q4_k_m.gguf`. The [tool template](runtime/booking-tool-chat.jinja) and the LoRA adapter are included in the clone.
 
 From the repository root in a separate PowerShell terminal, start llama.cpp:
 
@@ -94,8 +94,8 @@ From the repository root in a separate PowerShell terminal, start llama.cpp:
 $modelDir = Join-Path $env:LOCALAPPDATA 'RoomBookingLLM'
 $server = Join-Path $modelDir 'b12969-vulkan\llama-server.exe'
 $model = Join-Path $modelDir 'typhoon2.5-qwen3-4b-q4_k_m.gguf'
-$template = (Resolve-Path .\booking-tool-chat.jinja).Path
-$adapter = (Resolve-Path .\model-fine-tuning\thai-lexicon\adapter-r8\adapter-f16.gguf).Path
+$template = (Resolve-Path .\runtime\booking-tool-chat.jinja).Path
+$adapter = (Resolve-Path .\model-fine-tuning\device-variants\adapter-r8\adapter-f16.gguf).Path
 & $server --model $model --jinja --chat-template-file $template --lora $adapter --host 127.0.0.1 --port 8081 --alias typhoon-ai/typhoon2.5-qwen3-4b --ctx-size 8192 --parallel 1 --gpu-layers 99
 ```
 
@@ -113,17 +113,17 @@ For another OpenAI-compatible server, use its full chat completions URL, includi
 Use the launcher on a **prepared Windows machine** with Python and Node dependencies installed, PostgreSQL 19 in the configured Windows path, the project database on port **55432** with its local password file, and the two downloaded chat assets above. The launcher uses the dedicated project database. On a custom PostgreSQL installation, use the manual setup.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Booking.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runtime\Start-Booking.ps1
 ```
 
-Service logs are stored in `.booking-runtime/` inside the checkout. [Windows launcher](Start-Booking.ps1)
+Service logs are stored in `.booking-runtime/` inside the checkout. [Windows launcher](runtime/Start-Booking.ps1)
 
 ### Stop or switch checkouts
 
 From the checkout that started the hidden services, run:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Stop-Booking.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runtime\Stop-Booking.ps1
 ```
 
 This stops the FastAPI, Vite, and Typhoon processes recorded for that checkout. PostgreSQL continues running. The launcher refuses to reuse ports **8000**, **5173**, or **8081** if the listening process belongs to another checkout or was started outside the current launcher.
@@ -189,6 +189,8 @@ From the project root:
 npm.cmd --prefix .\frontend run build
 ```
 
+The [evaluation harness](evaluation-harness/README.md) includes the current Booking Chat pass/fail report and the historical benchmark.
+
 The local archive contains the backend regression suite. It uses temporary PostgreSQL schemas, and its standard chat tests simulate model responses.
 
 ## Account access
@@ -241,4 +243,4 @@ The local archive contains the fine-tuning fixtures, scripts, and historical eva
 - Figma prototypes are available for [booking](https://www.figma.com/proto/tpsoSulCFwePlxkWihKe3Q/Resource-Booking-Prototype?page-id=0%3A1&node-id=2-2) and [administration](https://www.figma.com/proto/tpsoSulCFwePlxkWihKe3Q/Admin-Review?page-id=51%3A2&node-id=51-3).
 - [Renter pages](frontend/src/pages/renter/), [admin pages](frontend/src/pages/admin/), and [account pages](frontend/src/pages/account/) contain the React screens.
 - [Backend routes](backend/app/main.py) and [database schema](backend/app/schema.sql) define the service.
-- [Active Thai lexicon adapter](model-fine-tuning/thai-lexicon/adapter-r8/adapter-f16.gguf) is the GGUF file loaded by the Windows launcher.
+- The Windows launcher loads the [device-variants LoRA adapter](model-fine-tuning/device-variants/adapter-r8/adapter-f16.gguf), which continues training from the Thai lexicon checkpoint.

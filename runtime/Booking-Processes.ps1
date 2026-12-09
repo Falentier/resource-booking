@@ -1,5 +1,6 @@
 # Read-only service ownership checks shared by the Windows launcher and stopper.
-$bookingProcessDirectory = Join-Path $PSScriptRoot '.booking-runtime'
+$bookingCheckoutRoot = Split-Path $PSScriptRoot -Parent
+$bookingProcessDirectory = Join-Path $bookingCheckoutRoot '.booking-runtime'
 $bookingServicePorts = [ordered]@{ typhoon = 8081; fastapi = 8000; vite = 5173 }
 
 function Get-BookingListener([int]$Port) {
@@ -23,14 +24,14 @@ function Get-BookingOwnedProcess([string]$Name) {
     $statePath = Join-Path $bookingProcessDirectory "$Name.json"
     if (!(Test-Path -LiteralPath $statePath -PathType Leaf)) { return }
     $record = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if ($record.checkout -ne $PSScriptRoot) { return }
+    if ($record.checkout -ne $bookingCheckoutRoot) { return }
     $process = Get-Process -Id $record.processId -ErrorAction SilentlyContinue
     if ($process -and ([string]$process.StartTime.ToUniversalTime().Ticks -eq $record.started)) { $process }
 }
 
 function Save-BookingProcess([string]$Name, [System.Diagnostics.Process]$Process) {
     @{
-        checkout = $PSScriptRoot
+        checkout = $bookingCheckoutRoot
         processId = $Process.Id
         started = [string]$Process.StartTime.ToUniversalTime().Ticks
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $bookingProcessDirectory "$Name.json") -Encoding UTF8

@@ -369,7 +369,8 @@ def _preview(owner, action, arguments, language, resource_ids=None):
              Jsonb(json.loads(_json(original))) if original else None),
         )
     proposal = {
-        "id": str(proposal_id), "action": action, "resource_name": chat_model.redact(resource["name"]),
+        "id": str(proposal_id), "action": action,
+        "resource_name": chat_model.redact(_resource_label(resource["name"], language)),
         "starts_at": start.isoformat(), "ends_at": end.isoformat(),
     }
     if booking_id is not None:
@@ -422,6 +423,7 @@ def _room_label(name):
 
 
 _SPEAKER_CODE = re.compile(r"(?<!\w)speaker[ _-]*\d+[a-z]?(?!\w)", re.IGNORECASE)
+_SPEAKER = re.compile(r"\bspeakers?\b|ลำโพง")
 _PROJECTOR = re.compile(r"\bprojectors?(?=\b|\d)|โปรเจ[คก]เตอร์|เครื่องฉาย")
 _EQUIPMENT_WORD = re.compile(r"\b(?:equipment|devices?|speakers?)\b|อุปกรณ์|ลำโพง")
 _TIME_HINT = re.compile(
@@ -436,14 +438,76 @@ _SCHEDULE_FOLLOW_UP = re.compile(
     re.IGNORECASE,
 )
 _BOOK_EQUIPMENT = re.compile(r"\b(?:book|reserve)\b|จอง", re.IGNORECASE)
+_BOOK_COMMAND = re.compile(r"^\s*(?:(?:please\s+|(?:i\s+)?want to\s+)?(?:book|reserve)\b|(?:ขอ)?จอง)")
+_CLOCK_RANGE = re.compile(
+    r"(?<![\d/-])(\d{1,2}(?:[:.]\d{2})?)\s*(?:[-–—]|\bto\b|ถึง)\s*"
+    r"(\d{1,2}(?:[:.]\d{2})?)\s*(?:bangkok time)?[.!]?\s*$"
+)
+_AVAILABILITY = re.compile(r"\b(?:free|availab(?:le|ility))\b|ว่าง")
+_RESOURCE_DEFINITION = re.compile(
+    r"(?:what does (?:a )?resource mean|what is a resource|ทรัพยากร(?:คืออะไร|หมายถึงอะไร))\s*[?!.]*\s*$"
+)
+_GENERAL_CATALOG = re.compile(
+    r"^\s*(?:what resources (?:are|can)|which resources (?:are|can)|list (?:all )?(?:bookable )?resources|"
+    r"มีทรัพยากรอะไร(?:ให้จอง|บ้าง))"
+)
+_THAI_DAYS = {
+    "วันนี้": "today", "พรุ่งนี้": "tomorrow",
+    **dict(zip(("จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"),
+               (day.lower() for day in day_name))),
+}
+_DATE_TOKEN = re.compile(
+    r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)|"
+    r"\b(?:today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|"
+    + "|".join(_THAI_DAYS)
+)
+_THAI_RESOURCE_NAMES = {
+    "projector": "โปรเจกเตอร์", "speaker": "ลำโพง", "company car": "รถบริษัท",
+    "microphone": "ไมโครโฟน", "camera": "กล้อง",
+}
+
+
+def _resource_label(name, language):
+    if language != "th":
+        return name
+    for english, thai in _THAI_RESOURCE_NAMES.items():
+        if re.search(r"\b" + re.escape(english) + r"(?![a-z])", name, re.IGNORECASE):
+            return f"{thai} ({name})"
+    return name
+
+
+def _calendar_date(token):
+    try:
+        return date.fromisoformat(token)
+    except ValueError as exc:
+        raise BookingError(422, "invalid_date", "Enter a valid booking date.") from exc
+
+
+def _stated_days(text, today, *, availability):
+    tokens = list(dict.fromkeys(_DATE_TOKEN.findall(text)))
+    absolute = [token for token in tokens if token[0].isdigit()]
+    if absolute:
+        if availability:
+            return [_calendar_date(token) for token in absolute]
+        if len(absolute) != 1:
+            return []
+        day = _calendar_date(absolute[0])
+        weekday = next((_THAI_DAYS.get(token, token) for token in tokens if token not in absolute), None)
+        if weekday in {"today", "tomorrow"}:
+            weekday = None
+        return [_room_date(RoomDate(day=day, weekday=weekday), today)]
+    if availability or len(tokens) == 1:
+        return list(dict.fromkeys(_room_date(RoomDate(day=_THAI_DAYS.get(token, token)), today) for token in tokens))
+    return []
 
 
 def _mentioned_resources(content, catalog):
     matches = []
     for row in catalog:
         parts = re.split(r"[ _-]+|(?<=\D)(?=\d)|(?<=\d)(?=\D)", row["name"].strip().casefold())
-        pattern = r"(?<!\w)" + r"[ _-]*".join(map(re.escape, parts)) + r"(?!\w)"
-        matches.extend((match.span(), row) for match in re.finditer(pattern, content))
+        boundary = r"[a-z0-9_]" if re.match(r"[ก-๙]", row["name"]) else r"\w"
+        pattern = rf"(?<!{boundary})" + r"[ _-]*".join(map(re.escape, parts)) + rf"(?!{boundary})"
+        matches.extend((match.span(), row.get("canonical", row)) for match in re.finditer(pattern, content))
     # A variant name can contain a shorter catalog name, such as Projector 2B and Projector.
     return list({
         row["id"]: row for span, row in matches if not any(
@@ -459,11 +523,20 @@ def _equipment_context(messages):
     catalog = bookings.list_resources()
     equipment = [row for row in catalog if row["kind"] == "equipment"]
     projector_a = next((row for row in equipment if row["name"].casefold() == "projector"), None)
-    aliases = catalog
+    aliases = [*catalog]
+    for row in catalog:
+        if row["kind"] == "room":
+            names = _ROOM_NAMES.get(row["name"].casefold(), ())[:-1]
+        else:
+            names = [
+                thai + row["name"][len(english):] for english, thai in _THAI_RESOURCE_NAMES.items()
+                if re.match(re.escape(english) + r"(?![a-z])", row["name"], re.IGNORECASE)
+            ]
+        aliases.extend({**row, "name": name, "canonical": row} for name in names)
     projector_alias = None
     if projector_a and not any(row["name"].casefold() == "projector a" for row in equipment):
         projector_alias = {**projector_a, "name": "Projector A"}
-        aliases = [*catalog, projector_alias]
+        aliases.append(projector_alias)
     has_time = False
     for context in reversed(user_text):
         matches = _mentioned_resources(context, aliases)
@@ -475,7 +548,13 @@ def _equipment_context(messages):
             return None, None, False
     if not matches and speaker_code:
         return None, speaker_code.group(), False
-    choices = [row for row in matches if row["kind"] == "equipment"]
+    choices = [row for row in matches if row["kind"] != "room"]
+    if choices and any(row["kind"] == "room" for row in matches) and re.search(r"\band\b|และ|&", context):
+        return matches, None, has_time
+    if not matches and _SPEAKER.search(context):
+        choices = [row for row in equipment if re.search(r"\bspeaker|ลำโพง", row["name"].casefold())]
+        if not choices:
+            return None, "speaker", False
     if _PROJECTOR.search(context) and (not matches or any(row["name"].casefold() == "projector" for row in choices)):
         projectors = [
             projector_alias if projector_alias and row["id"] == projector_alias["id"] else row
@@ -490,6 +569,7 @@ def _equipment_context(messages):
 
 
 def _equipment_time_question(language, name):
+    name = _resource_label(name, language)
     return _clarify(language, _message(
         language,
         f"What start and end time would you like for {name}?",
@@ -498,7 +578,7 @@ def _equipment_time_question(language, name):
 
 
 def _equipment_choices(language, names):
-    choices = ", ".join(names)
+    choices = ", ".join(_resource_label(name, language) for name in names)
     return _clarify(language, _message(
         language, f"Which equipment would you like? Available choices: {choices}.",
         f"ต้องการเลือกอุปกรณ์ใด: {choices}",
@@ -597,9 +677,13 @@ def _availability_reply(owner, requested, language):
                 _check_booking_day(day, now.date())
                 resource = bookings.resource_for(conn, resource_id)
                 schedule = bookings.availability(resource_id, day, conn=conn)
-            except BookingError:
+            except BookingError as exc:
+                if exc.code in {"outside_booking_window", "past_booking_day"}:
+                    return _clarify(language, _booking_error_message(exc, language))
                 continue
-            options.append(_form_availability(resource, schedule, now))
+            option = _form_availability(resource, schedule, now)
+            option["resource_name"] = _resource_label(option["resource_name"], language)
+            options.append(option)
     if not options:
         return _clarify(language, _message(language, "I couldn't verify any of those schedules.",
                                           "ไม่สามารถตรวจสอบตารางเวลาที่ขอได้"))
@@ -611,16 +695,23 @@ def _availability_reply(owner, requested, language):
     if not any(option["slots"] for option in options):
         message = _message(language, f"No bookable one-hour slots were found for {dates} (Bangkok time).",
                            f"ไม่พบช่วงเวลาหนึ่งชั่วโมงที่จองได้ในวันที่ {dates} (เวลาไทย)")
+    else:
+        for option in options:
+            ranges = ", ".join(f"{slot['starts_at'][11:16]}–{slot['ends_at'][11:16]}" for slot in option["slots"])
+            message += f"\n{option['resource_name']} · {option['date']}: "
+            message += ranges or _message(language, "No bookable slots", "ไม่มีช่วงเวลาที่จองได้")
     return {"kind": "reply", "message": message, "availability": options}
 
 
 def _model_read_reply(owner, language, requested, reads, lookup_error, resource_ids=None):
     if requested:
         return _availability_reply(owner, requested, language)
+    if lookup_error and lookup_error.code in {"outside_booking_window", "past_booking_day"}:
+        return _clarify(language, _booking_error_message(lookup_error, language))
     if "list_bookings" in reads:
         rows = _own_bookings(owner, resource_ids)
         lines = [
-            f"BK-{row['id']} · {chat_model.redact(row['resource_name'] or '')} · "
+            f"BK-{row['id']} · {chat_model.redact(_resource_label(row['resource_name'] or '', language))} · "
             f"{row['starts_at'].astimezone(BANGKOK):%Y-%m-%d %H:%M}–"
             f"{row['ends_at'].astimezone(BANGKOK):%H:%M} ICT · {row['status']}"
             for row in rows[:20]
@@ -641,7 +732,9 @@ def _model_read_reply(owner, language, requested, reads, lookup_error, resource_
             heading = _message(language, "Booking catalog", "รายการทรัพยากร")
         reminder = _message(language, "Give a date and time to check availability.",
                             "โปรดระบุวันและเวลาเพื่อตรวจสอบเวลาว่าง")
-        return {"kind": "reply", "message": "\n".join([heading, *(f"- {name}" for name in names), reminder])}
+        return {"kind": "reply", "message": "\n".join([
+            heading, *(f"- {_resource_label(name, language)}" for name in names), reminder,
+        ])}
     return _clarify(language, _booking_error_message(lookup_error, language) if lookup_error else None)
 
 
@@ -694,6 +787,11 @@ def respond(owner: str, messages: list[dict], language: str) -> dict:
         for item in messages[-12:]
         if item.get("role") in {"user", "assistant"} and isinstance(item.get("content"), str)
     )
+    latest_user = next((item["content"].casefold() for item in reversed(transcript[1:]) if item["role"] == "user"), "")
+    if _RESOURCE_DEFINITION.fullmatch(latest_user.strip()):
+        return _model_clarification(language, "resource_meaning")
+    if _GENERAL_CATALOG.search(latest_user):
+        return _model_read_reply(owner, language, {}, {"list_resources": None}, None)
     equipment_choices, missing_equipment, has_time = _equipment_context(transcript[1:])
     if missing_equipment:
         return _clarify(language, _message(
@@ -702,25 +800,55 @@ def respond(owner: str, messages: list[dict], language: str) -> dict:
             f"ไม่พบ {missing_equipment} ในรายการอุปกรณ์ที่เปิดให้จอง โปรดตรวจสอบชื่อในแบบฟอร์มการจอง",
         ))
     if equipment_choices and len(equipment_choices) > 1:
+        if any(row["kind"] == "room" for row in equipment_choices):
+            return _clarify(language, _message(
+                language, "Please request one resource at a time. Which resource would you like to book first?",
+                "โปรดขอจองทรัพยากรทีละรายการ ต้องการจองรายการใดก่อน",
+            ))
         return _equipment_choices(language, [row["name"] for row in equipment_choices])
     equipment = equipment_choices[0] if equipment_choices else None
     equipment_request = equipment_choices is not None
+    resource_kind = equipment["kind"] if equipment else "equipment"
     equipment_ids = None
     tools = TOOLS
     if equipment_request:
         equipment_ids = {equipment["id"]} if equipment else {row["id"] for row in _catalog("equipment")}
         transcript[0]["content"] += (
-            " The renter is asking about equipment. Use equipment-only catalog results. "
-            "Ask which device when none was named."
+            f" The renter is asking about kind {resource_kind}. Limit catalog results to this kind. "
+            "Ask which resource when none was named. A request for free time asks for available slots."
         )
         tools = [tool for tool in TOOLS if tool["function"]["name"] not in {"propose_room", "get_room_availability"}]
     if equipment:
-        latest_user = next(item["content"] for item in reversed(transcript[1:]) if item["role"] == "user")
+        booking = _BOOK_COMMAND.match(latest_user)
+        availability = not booking and bool(_AVAILABILITY.search(latest_user))
+        clock_range = _CLOCK_RANGE.search(latest_user) if booking else None
+        if clock_range and _TIME_HINT.search(latest_user[:clock_range.start()]):
+            clock_range = None
+        if availability or clock_range:
+            try:
+                stated_days = _stated_days(latest_user, now.date(), availability=availability)
+                if stated_days:
+                    if availability:
+                        return _availability_reply(owner, [(equipment["id"], day) for day in stated_days], language)
+                    day, = stated_days
+                    _check_booking_day(day, now.date())
+                    clocks = tuple(clock.replace(".", ":").split(":") for clock in clock_range.groups())
+                    start, end = (
+                        datetime.combine(day, time(int(clock[0]), int(clock[1]) if len(clock) == 2 else 0), BANGKOK)
+                        for clock in clocks
+                    )
+                    return _preview(owner, "create", Create(resource_id=equipment["id"], starts_at=start, ends_at=end), language)
+            except SlotConflict as exc:
+                return _conflict_reply(owner, exc, language)
+            except BookingError as exc:
+                return _clarify(language, _booking_error_message(exc, language))
+            except ValueError:
+                return _model_clarification(language, "time_range")
         if not has_time and _BOOK_EQUIPMENT.search(latest_user):
             return _equipment_time_question(language, equipment["name"])
         transcript[0]["content"] += (
-            f" The renter named this equipment: {_json(chat_model.redact(equipment['name']))}. "
-            "Use this equipment for the current request. Call propose_create only with explicitly supplied times, "
+            f" The renter named this resource: {_json(chat_model.redact(equipment['name']))}. "
+            "Use this resource for the current request. Call propose_create only with explicitly supplied times, "
             "or clarify if any are missing. A day number next to a month is a date."
         )
     total_calls = 0
@@ -763,11 +891,11 @@ def respond(owner: str, messages: list[dict], language: str) -> dict:
                    for name, arguments in parsed):
                 if not repaired_equipment:
                     repaired_equipment = True
-                    transcript[0]["content"] += " The named resource is equipment. Do not call a room tool or substitute another resource."
+                    transcript[0]["content"] += " The named resource is not a room. Use its catalog ID and do not substitute another resource."
                     continue
                 return (_equipment_time_question(language, equipment["name"]) if equipment
                         else _model_clarification(language, "resource"))
-            parsed = [(name, Catalog(kind="equipment") if name == "list_resources" else arguments)
+            parsed = [(name, Catalog(kind=resource_kind) if name == "list_resources" else arguments)
                       for name, arguments in parsed]
         if any(name in PROPOSAL_ACTIONS or name in {"clarify", "propose_room"} for name, _ in parsed):
             if len(parsed) != 1:
@@ -844,7 +972,8 @@ def _booking_error_message(error, language):
         "resource_maintenance": "ทรัพยากรนี้อยู่ระหว่างซ่อมบำรุง",
         "invalid_interval": "เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น",
         "weekday_mismatch": "วันในสัปดาห์ไม่ตรงกับวันที่ที่ระบุ",
-        "weekend": "ห้องประชุมจองได้เฉพาะวันทำการจันทร์ถึงศุกร์",
+        "weekend": "จองได้เฉพาะวันทำการจันทร์ถึงศุกร์",
+        "invalid_date": "โปรดระบุวันที่จองให้ถูกต้อง",
         "past_start": "เวลาเริ่มต้นต้องเป็นเวลาในอนาคต",
         "outside_hours": "โปรดเลือกเวลาในช่วงเปิดทำการตามเวลากรุงเทพฯ",
         "outside_booking_window": "ยังไม่ถึงระยะเวลาในการจอง จองล่วงหน้าได้ไม่เกิน 7 วันตามเวลาไทย",
