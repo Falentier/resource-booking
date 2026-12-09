@@ -20,9 +20,15 @@ The Python command installs FastAPI and MCP into the environment the launcher us
 
 ### 2. Connect to PostgreSQL
 
-If you already have the project’s local PostgreSQL instance on port **55432**, the backend defaults to database `room_booking` and user `booking_app`. It can read the password locally from `%LOCALAPPDATA%\RoomBookingPostgres\pgpass.conf`.
+**Use the existing project database on port 55432 if it is already set up.** The backend defaults to database `room_booking` and user `booking_app`. It can read the database password from `%LOCALAPPDATA%\RoomBookingPostgres\pgpass.conf`. Skip the fresh-server SQL and port 5432 example below. If you already set those example values in this PowerShell window, clear them so the backend uses its local defaults:
 
-On a new machine, start your PostgreSQL server first. Open `psql.exe` as a PostgreSQL administrator, or open the SQL Shell installed with PostgreSQL. On a fresh server, run:
+```powershell
+Remove-Item Env:DATABASE_URL, Env:PGPASSWORD -ErrorAction SilentlyContinue
+```
+
+The PostgreSQL `booking_app` password connects the backend to the database. The `Admin2` password is for signing in to the website and is prompted for only when you create that account.
+
+**Set up a fresh database only on a new installation.** Start your PostgreSQL server first. Open `psql.exe` as a PostgreSQL administrator, or open the SQL Shell installed with PostgreSQL. Run:
 
 ```sql
 CREATE ROLE booking_app LOGIN;
