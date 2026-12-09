@@ -67,6 +67,15 @@ npm.cmd run dev --prefix .\frontend -- --port 5173 --strictPort
 
 Open [the booking app](http://127.0.0.1:5173) and sign in as **Admin2** with the password you chose. To try the renter flow, sign out, select **Create an account**, then sign back in as Admin2 and approve that renter in **Registration Requests**. [Interactive API docs](http://127.0.0.1:8000/docs)
 
+#### Password prompts and database errors
+
+**Password input is invisible.** At `New password for Admin2:` and `Confirm password:`, PowerShell displays no letters, dots, or asterisks. Type the password and press Enter at each prompt. PostgreSQL's `\password` prompt in SQL Shell also hides what you type.
+
+If setup or startup reports `password authentication failed for user "booking_app"`, PostgreSQL rejected the database login. Use the fix for your setup:
+
+- **Existing project database on port 55432.** If the error shows port **5432**, clear the fresh-install settings in the same PowerShell terminal with `Remove-Item Env:DATABASE_URL, Env:PGPASSWORD -ErrorAction SilentlyContinue`. Then start FastAPI again. If `Admin2` already exists, sign in with its existing password.
+- **Fresh PostgreSQL installation.** Check the port in `DATABASE_URL` and enter the database password you set with `\password booking_app` at the PostgreSQL credential prompt in step 2. Then retry backend setup.
+
 ### Optional: enable Booking Chat or use the Windows launcher
 
 To enable chat with the manual setup, start an OpenAI-compatible model endpoint and set `BOOKING_LLM_URL` in the backend terminal before starting FastAPI. The project's tested model is Typhoon 2.5 Qwen3 4B Q4_K_M served by llama.cpp b12969 (Vulkan), with the Thai lexicon LoRA adapter included in the clone. The llama.cpp binary, base model weights, and booking tool template are separate local files. Set `BOOKING_LLM_API_KEY` in the backend terminal if your model endpoint requires a key.
