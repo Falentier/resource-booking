@@ -4,6 +4,81 @@ A React and TypeScript app for booking meeting rooms and equipment. FastAPI hand
 
 Renters can submit a request through the form or through Thai and English booking chat. An administrator approves the request to reserve the slot. The form and chat share the same booking rules.
 
+## Run locally on Windows
+
+### 1. Install both sets of dependencies
+
+Open PowerShell **in the cloned repository root**, where you can see `Start-Booking.ps1`, `requirements.txt`, and `frontend/`. Install Python 3.12, Node.js 22 or newer with npm, and PostgreSQL with `btree_gist` available. The versions used to verify the app were Python 3.12.1, Node.js 24.19.0, npm 11.17.0, and PostgreSQL 19.0.
+
+```powershell
+python -m venv .\backend\.venv
+& .\backend\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+npm.cmd ci --prefix .\frontend
+```
+
+The Python command installs FastAPI and MCP into the environment the launcher uses. The npm command installs React and Vite from the lockfile. Both are required after cloning. If you see **Frontend dependencies are missing**, run the npm command above from the repository root. [Python dependencies](requirements.txt) · [Frontend lockfile](frontend/package-lock.json)
+
+### 2. Connect to PostgreSQL
+
+If you already have the project’s local PostgreSQL instance on port **55432**, the backend defaults to database `room_booking` and user `booking_app`. It can read the password locally from `%LOCALAPPDATA%\RoomBookingPostgres\pgpass.conf`.
+
+On a new machine, start your PostgreSQL server first. Open `psql.exe` as a PostgreSQL administrator, or open the SQL Shell installed with PostgreSQL. On a fresh server, run:
+
+```sql
+CREATE ROLE booking_app LOGIN;
+\password booking_app
+CREATE DATABASE room_booking OWNER booking_app;
+\connect room_booking
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+```
+
+Enter a database password at the `\password` prompt. In the PowerShell terminal you’ll use for the backend, set the connection details. The example uses PostgreSQL’s standard port **5432**. Use your server’s actual port and provide its password through a PostgreSQL password file or the credential prompt below.
+
+```powershell
+$env:DATABASE_URL = 'host=127.0.0.1 port=5432 dbname=room_booking user=booking_app'
+$dbCredential = Get-Credential -UserName booking_app -Message 'Enter the PostgreSQL password'
+$env:PGPASSWORD = $dbCredential.GetNetworkCredential().Password
+Remove-Variable dbCredential
+```
+
+### 3. Start the web app
+
+**For a fresh clone, use the manual startup below.** It runs the booking form, admin workspace, and local MCP without setting up a language model. If another checkout is already running, stop its FastAPI and Vite processes from their original terminals first so the clone can use ports **8000** and **5173**.
+
+In the PowerShell terminal that has your database configuration, start the backend. On a fresh database, run the setup command once to create **Admin2** and choose its password. If an admin account is already available, skip that command.
+
+```powershell
+cd backend
+& .\.venv\Scripts\python.exe -m app.create_admin
+& .\.venv\Scripts\python.exe -m app
+```
+
+Keep that terminal open. In a second PowerShell terminal at the repository root, start the frontend:
+
+```powershell
+npm.cmd run dev --prefix .\frontend -- --port 5173 --strictPort
+```
+
+Open [the booking app](http://127.0.0.1:5173) and sign in as **Admin2** with the password you chose. To try the renter flow, sign out, select **Create an account**, then sign back in as Admin2 and approve that renter in **Registration Requests**. [Interactive API docs](http://127.0.0.1:8000/docs)
+
+### Optional: enable Booking Chat or use the Windows launcher
+
+To enable chat with the manual setup, start an OpenAI-compatible model endpoint and set `BOOKING_LLM_URL` in the backend terminal before starting FastAPI. The project's tested model is Typhoon 2.5 Qwen3 4B Q4_K_M served by llama.cpp b12969 (Vulkan), with the Thai lexicon LoRA adapter included in the clone. The llama.cpp binary, base model weights, and booking tool template are separate local files. Set `BOOKING_LLM_API_KEY` in the backend terminal if your model endpoint requires a key.
+
+Use the launcher below only on a **prepared Windows machine** after installing both sets of dependencies in step 1. It expects PostgreSQL 19 at the configured Windows path, the project's PostgreSQL instance on port 55432, and these files under `%LOCALAPPDATA%\RoomBookingLLM`:
+
+- `b12969-vulkan\llama-server.exe`
+- `typhoon2.5-qwen3-4b-q4_k_m.gguf`
+- `booking-tool-chat.jinja`
+
+Run from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Booking.ps1
+```
+
+The launcher can reuse services already listening on ports **5173**, **8000**, and **8081**. If you’re testing a different clone, stop the previous frontend and backend in their original terminals first. Service logs are under `%LOCALAPPDATA%\RoomBookingLLM`. [Windows launcher](Start-Booking.ps1)
+
 ## Workflows
 
 ### Web booking
@@ -17,70 +92,6 @@ The React app sends requests through Vite's `/api` proxy in local development. F
 **Send message → Redact and call Typhoon → Validate typed tools → Return checked options or a draft → Renter confirms**
 
 The browser calls FastAPI. The backend redacts recognized sensitive data before calling Typhoon, validates typed tool arguments, and looks up availability or prepares a draft. The renter clicks to confirm a proposed action. A new booking then enters the same admin approval queue as a form request. A model failure leaves the form available. [Chat workflow](backend/app/chat.py) · [Model transport](backend/app/chat_model.py)
-
-## Run locally
-
-On the configured Windows machine, start PostgreSQL, Typhoon, FastAPI, and Vite from the project root with one command:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Booking.ps1
-```
-
-The launcher checks each service before starting the next and keeps the processes running in the background. It expects the configured PostgreSQL instance, installed project dependencies, local llama.cpp executable, base model, and tool template. It also verifies the bundled Thai-lexicon LoRA adapter before starting the app. Open [127.0.0.1:5173](http://127.0.0.1:5173). Service logs are under `%LOCALAPPDATA%\RoomBookingLLM`. [Windows launcher](Start-Booking.ps1)
-
-For first-time setup, follow the steps below to run the form and admin workspace independently of the model server. The verified local versions and installation files are below.
-
-| Part | Version and install file |
-| --- | --- |
-| Backend and MCP | Python 3.12.1, FastAPI 0.115.12, MCP SDK 1.30.0 and pinned Python dependencies in the root [requirements.txt](requirements.txt). |
-| Frontend | Node.js 24.19.0 and npm 11.17.0. Run `npm ci` to install the exact versions in [package-lock.json](frontend/package-lock.json). |
-| Database | PostgreSQL 19.0 with the `btree_gist` extension. Install PostgreSQL separately. |
-| Booking chat | llama.cpp b12969 (Vulkan) and Typhoon 2.5 Qwen3 4B Q4_K_M with the pinned Thai lexicon LoRA adapter. The [Windows launcher](Start-Booking.ps1) checks the local files. |
-
-### 1. Start PostgreSQL
-
-The project's local PostgreSQL instance uses `127.0.0.1:55432` and the database `room_booking`. If it is already running, continue to step 2. To start the existing instance on this machine, run:
-
-```powershell
-& 'C:\Program Files\PostgreSQL\19\bin\pg_ctl.exe' start -D "$env:LOCALAPPDATA\RoomBookingPostgres\data" -l "$env:LOCALAPPDATA\RoomBookingPostgres\postgres.log" -w
-```
-
-On a different machine, create a PostgreSQL database and an owner login, then set `DATABASE_URL` in the backend terminal before step 2. The owner needs permission to install `btree_gist`, or an administrator can install it first. Set `PGPASSFILE` to use a PostgreSQL password file. If unset, the app looks for `%LOCALAPPDATA%\RoomBookingPostgres\pgpass.conf`. [Database configuration](backend/app/db.py)
-
-### 2. Start FastAPI
-
-From the project root in the first terminal:
-
-```powershell
-cd backend
-python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
-& .\.venv\Scripts\python.exe -m app
-```
-
-The API initializes the database schema and demo resources on startup. Keep the terminal running. The interactive API docs are at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
-
-For a fresh local database, open a second PowerShell terminal in `backend/` and create the **Admin2** account with one command:
-
-```powershell
-& .\.venv\Scripts\python.exe -m app.create_admin
-```
-
-Choose and confirm a password at the prompts, then sign in as **Admin2** to approve renter registrations. If you set `DATABASE_URL` for FastAPI, use the same value in this terminal. An existing `Admin2` account keeps its current password and role.
-
-The one-command launcher assumes the database, model, tool template, and local dependencies have already been provisioned.
-
-### 3. Start React
-
-Open a second terminal from the project root:
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open [127.0.0.1:5173](http://127.0.0.1:5173). The development server forwards `/api` requests to FastAPI.
 
 ## Use the app
 
