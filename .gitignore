@@ -3,6 +3,7 @@
 /evaluation-finetune/
 /docs/
 /.github/modernize/
+/.booking-runtime/
 __pycache__/
 .pytest_cache/
 .venv/

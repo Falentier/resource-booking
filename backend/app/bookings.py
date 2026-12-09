@@ -349,6 +349,7 @@ def search_users(query: str):
         return conn.execute(
             """SELECT username, role FROM booking_accounts
                WHERE deleted_at IS NULL AND strpos(lower(username), lower(%s)) > 0
+                 AND (username NOT IN ('alice', 'bob') OR role <> 'renter' OR password_hash IS NOT NULL)
                ORDER BY lower(username), username""",
             (query.strip(),),
         ).fetchall()

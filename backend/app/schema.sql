@@ -49,9 +49,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS registration_active_employee_id_idx
     ON booking_registration_requests (employee_id)
     WHERE employee_id IS NOT NULL AND status <> 'rejected';
 
-INSERT INTO booking_accounts (username, role) VALUES ('alice','renter'), ('bob','renter')
-ON CONFLICT (username) DO NOTHING;
-
 INSERT INTO booking_accounts (username, role)
 SELECT DISTINCT owner, 'renter' FROM bookings
 ON CONFLICT (username) DO NOTHING;

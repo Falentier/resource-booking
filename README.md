@@ -16,14 +16,14 @@ python -m venv .\backend\.venv
 npm.cmd ci --prefix .\frontend
 ```
 
-The Python command installs FastAPI and MCP into the environment the launcher uses. The npm command installs React and Vite from the lockfile. Both are required after cloning. If you see **Frontend dependencies are missing**, run the npm command above from the repository root. [Python dependencies](requirements.txt) · [Frontend lockfile](frontend/package-lock.json)
+The Python command installs FastAPI and MCP into the environment the launcher uses. The npm command installs React and Vite from the lockfile. Both are required after cloning. If you see **Frontend dependencies are missing**, run the npm command above from the repository root. npm 11.17.0 may warn about the esbuild install script. On the tested Windows x64 setup, the install and build succeeded despite that warning. [Python dependencies](requirements.txt) · [Frontend lockfile](frontend/package-lock.json)
 
 ### 2. Connect to PostgreSQL
 
 **Use the existing project database on port 55432 if it is already set up.** The backend defaults to database `room_booking` and user `booking_app`. It can read the database password from `%LOCALAPPDATA%\RoomBookingPostgres\pgpass.conf`. Skip the fresh-server SQL and port 5432 example below. If you already set those example values in this PowerShell window, clear them so the backend uses its local defaults:
 
 ```powershell
-Remove-Item Env:DATABASE_URL, Env:PGPASSWORD -ErrorAction SilentlyContinue
+Remove-Item Env:DATABASE_URL, Env:PGPASSWORD, Env:PGPASSFILE -ErrorAction SilentlyContinue
 ```
 
 The PostgreSQL `booking_app` password connects the backend to the database. The `Admin2` password is for signing in to the website and is prompted for only when you create that account.
@@ -42,14 +42,14 @@ Enter a database password at the `\password` prompt. In the PowerShell terminal 
 
 ```powershell
 $env:DATABASE_URL = 'host=127.0.0.1 port=5432 dbname=room_booking user=booking_app'
-$dbCredential = Get-Credential -UserName booking_app -Message 'Enter the PostgreSQL password'
-$env:PGPASSWORD = $dbCredential.GetNetworkCredential().Password
-Remove-Variable dbCredential
+$dbPassword = Read-Host 'Enter the PostgreSQL booking_app password' -AsSecureString
+$env:PGPASSWORD = [System.Net.NetworkCredential]::new('booking_app', $dbPassword).Password
+Remove-Variable dbPassword
 ```
 
 ### 3. Start the web app
 
-**For a fresh clone, use the manual startup below.** It runs the booking form, admin workspace, and local MCP without setting up a language model. If another checkout is already running, stop its FastAPI and Vite processes from their original terminals first so the clone can use ports **8000** and **5173**.
+**For a fresh clone, use the manual startup below.** It runs the booking form, admin workspace, and local MCP without setting up a language model. If ports **8000** or **5173** are already in use, see [Stop or switch checkouts](#stop-or-switch-checkouts).
 
 In the PowerShell terminal that has your database configuration, start the backend. On a fresh database, run the setup command once to create **Admin2** and choose its password. If an admin account is already available, skip that command.
 
@@ -65,7 +65,15 @@ Keep that terminal open. In a second PowerShell terminal at the repository root,
 npm.cmd run dev --prefix .\frontend -- --port 5173 --strictPort
 ```
 
-Open [the booking app](http://127.0.0.1:5173) and sign in as **Admin2** with the password you chose. To try the renter flow, sign out, select **Create an account**, then sign back in as Admin2 and approve that renter in **Registration Requests**. [Interactive API docs](http://127.0.0.1:8000/docs)
+Open [the booking app](http://127.0.0.1:5173) and sign in with your admin username and password. To try the renter flow, sign out, select **Create an account**, then sign back in as admin and approve that renter in **Registration requests**. [Interactive API docs](http://127.0.0.1:8000/docs)
+
+**Using a prepared database with an existing admin?** On the machine that provisioned it, the operator can check `%LOCALAPPDATA%\RoomBookingPostgres\admin-demo-accounts.json` if it exists. It contains local demo credentials and is outside the clone. If you have local database setup access and need your own admin, run this from `backend/` and choose a password:
+
+```powershell
+& .\.venv\Scripts\python.exe -m app.create_admin --username ReviewAdmin
+```
+
+The command checks whether the name is taken before prompting. To change your own password, sign in and open **Profile**.
 
 #### Password prompts and database errors
 
@@ -73,26 +81,63 @@ Open [the booking app](http://127.0.0.1:5173) and sign in as **Admin2** with the
 
 If setup or startup reports `password authentication failed for user "booking_app"`, PostgreSQL rejected the database login. Use the fix for your setup:
 
-- **Existing project database on port 55432.** If the error shows port **5432**, clear the fresh-install settings in the same PowerShell terminal with `Remove-Item Env:DATABASE_URL, Env:PGPASSWORD -ErrorAction SilentlyContinue`. Then start FastAPI again. If `Admin2` already exists, sign in with its existing password.
+- **Existing project database on port 55432.** Clear stale connection settings in the same PowerShell terminal with `Remove-Item Env:DATABASE_URL, Env:PGPASSWORD, Env:PGPASSFILE -ErrorAction SilentlyContinue`. Then retry the command that failed.
 - **Fresh PostgreSQL installation.** Check the port in `DATABASE_URL` and enter the database password you set with `\password booking_app` at the PostgreSQL credential prompt in step 2. Then retry backend setup.
 
-### Optional: enable Booking Chat or use the Windows launcher
+### Optional: enable Booking Chat
 
-To enable chat with the manual setup, start an OpenAI-compatible model endpoint and set `BOOKING_LLM_URL` in the backend terminal before starting FastAPI. The project's tested model is Typhoon 2.5 Qwen3 4B Q4_K_M served by llama.cpp b12969 (Vulkan), with the Thai lexicon LoRA adapter included in the clone. The llama.cpp binary, base model weights, and booking tool template are separate local files. Set `BOOKING_LLM_API_KEY` in the backend terminal if your model endpoint requires a key.
+Download the **Windows x64 (Vulkan)** archive from [llama.cpp b12969](https://github.com/ggml-org/llama.cpp/releases/tag/b12969) and extract it to `%LOCALAPPDATA%\RoomBookingLLM\b12969-vulkan`. Save the [official Typhoon 2.5 Qwen3 4B Q4_K_M weights](https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf/blob/main/typhoon2.5-qwen3-4b-q4_k_m.gguf) as `%LOCALAPPDATA%\RoomBookingLLM\typhoon2.5-qwen3-4b-q4_k_m.gguf`. The [tool template](booking-tool-chat.jinja) and the LoRA adapter are included in the clone.
 
-Use the launcher below only on a **prepared Windows machine** after installing both sets of dependencies in step 1. It expects PostgreSQL 19 at the configured Windows path, the project's PostgreSQL instance on port 55432, and these files under `%LOCALAPPDATA%\RoomBookingLLM`:
+From the repository root in a separate PowerShell terminal, start llama.cpp:
 
-- `b12969-vulkan\llama-server.exe`
-- `typhoon2.5-qwen3-4b-q4_k_m.gguf`
-- `booking-tool-chat.jinja`
+```powershell
+$modelDir = Join-Path $env:LOCALAPPDATA 'RoomBookingLLM'
+$server = Join-Path $modelDir 'b12969-vulkan\llama-server.exe'
+$model = Join-Path $modelDir 'typhoon2.5-qwen3-4b-q4_k_m.gguf'
+$template = (Resolve-Path .\booking-tool-chat.jinja).Path
+$adapter = (Resolve-Path .\model-fine-tuning\thai-lexicon\adapter-r8\adapter-f16.gguf).Path
+& $server --model $model --jinja --chat-template-file $template --lora $adapter --host 127.0.0.1 --port 8081 --alias typhoon-ai/typhoon2.5-qwen3-4b --ctx-size 8192 --parallel 1 --gpu-layers 99
+```
 
-Run from the repository root:
+Set both values in the **backend terminal** before starting or restarting FastAPI:
+
+```powershell
+$env:BOOKING_LLM_URL = 'http://127.0.0.1:8081/v1/chat/completions'
+$env:BOOKING_LLM_MODEL = 'typhoon-ai/typhoon2.5-qwen3-4b'
+```
+
+For another OpenAI-compatible server, use its full chat completions URL, including the path, and the exact model ID it serves. Set `BOOKING_LLM_API_KEY` privately in the backend terminal if the server requires it.
+
+### Optional: use the Windows launcher
+
+Use the launcher on a **prepared Windows machine** with Python and Node dependencies installed, PostgreSQL 19 in the configured Windows path, the project database on port **55432** with its local password file, and the two downloaded chat assets above. The launcher uses the dedicated project database. On a custom PostgreSQL installation, use the manual setup.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Booking.ps1
 ```
 
-The launcher can reuse services already listening on ports **5173**, **8000**, and **8081**. If you’re testing a different clone, stop the previous frontend and backend in their original terminals first. Service logs are under `%LOCALAPPDATA%\RoomBookingLLM`. [Windows launcher](Start-Booking.ps1)
+Service logs are stored in `.booking-runtime/` inside the checkout. [Windows launcher](Start-Booking.ps1)
+
+### Stop or switch checkouts
+
+From the checkout that started the hidden services, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Stop-Booking.ps1
+```
+
+This stops the FastAPI, Vite, and Typhoon processes recorded for that checkout. PostgreSQL continues running. The launcher refuses to reuse ports **8000**, **5173**, or **8081** if the listening process belongs to another checkout or was started outside the current launcher.
+
+Stop manually started services with **Ctrl+C** in their terminals. For a hidden service started by an older launcher, use the PID from the port conflict message to identify it before stopping it:
+
+```powershell
+Get-NetTCPConnection -State Listen -LocalPort 8000,5173,8081 |
+    Select-Object LocalPort, OwningProcess
+Get-CimInstance Win32_Process -Filter 'ProcessId=REPLACE_WITH_PID' |
+    Select-Object ProcessId, CommandLine
+```
+
+Replace `REPLACE_WITH_PID` with the number from the first command. Only after confirming it is the old booking service, use `Stop-Process -Id <PID>` with that number.
 
 ## Workflows
 
@@ -122,7 +167,7 @@ Edit and cancel controls are available for your own changeable upcoming bookings
 
 Install the updated backend requirements and start FastAPI. If an older FastAPI instance is already running, restart it to load the MCP route. Sign in as a renter and open **MCP Connection**. Use the displayed endpoint, `http://127.0.0.1:8000/mcp`, and select **Streamable HTTP** in an MCP client running on the same computer.
 
-Set the `Authorization` request header to `Bearer <renter-session-token>`. Obtain the token from the `access_token` field returned by `POST http://127.0.0.1:8000/api/auth/login` with the renter's username and password. Keep the token in the client's private configuration. The connection page copies the endpoint and leaves the token private.
+Set the `Authorization` request header to `Bearer <renter-session-token>`. Obtain the token from the `access_token` field returned by `POST http://127.0.0.1:8000/api/auth/login` with `Content-Type: application/json` and a body such as `{"username":"your-renter","password":"your-password"}`. Keep the token in the client's private configuration. Tokens expire after eight hours and also become invalid on API restart unless you set and retain the same private `BOOKING_SESSION_SECRET`. The connection page copies only the endpoint.
 
 Use **List Tools** to check the connection. The endpoint offers three read-only tools.
 
@@ -141,7 +186,7 @@ The local MCP integration passed ten simulated QA scenarios covering discovery, 
 From the project root:
 
 ```powershell
-npm --prefix frontend run build
+npm.cmd --prefix .\frontend run build
 ```
 
 The local archive contains the backend regression suite. It uses temporary PostgreSQL schemas, and its standard chat tests simulate model responses.
@@ -164,7 +209,7 @@ When a room tool receives a bare weekday, FastAPI uses the first matching Bangko
 
 Press Enter to send a chat message and Shift+Enter to add a line. Each availability option carries a room name, date and one-hour slots with resource ID and offset-aware timestamps. Choosing a slot fills the form. Sending a request in either the form or chat creates a Requested booking for admin review.
 
-The launcher starts llama.cpp from `%LOCALAPPDATA%\RoomBookingLLM\b12969-vulkan\llama-server.exe`. It loads local Typhoon 2.5 4B weights (`typhoon2.5-qwen3-4b-q4_k_m.gguf`) and the tool template (`booking-tool-chat.jinja`) from `%LOCALAPPDATA%\RoomBookingLLM` with `--jinja --chat-template-file`. FastAPI calls `http://127.0.0.1:8081/v1/chat/completions`. Local operation needs no Composio key.
+For the model download and startup commands, see [Enable Booking Chat](#optional-enable-booking-chat).
 
 For an authenticated model endpoint, set `BOOKING_LLM_API_KEY` in the backend terminal. The browser only talks to FastAPI. A model timeout, invalid reply, or provider failure leaves the booking form usable.
 
