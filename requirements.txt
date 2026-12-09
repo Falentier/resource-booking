@@ -1,0 +1,10 @@
+# Local API and booking MCP server. Verified with Python 3.12.1.
+-c backend/requirements-constraints.txt
+fastapi==0.115.12
+uvicorn==0.34.2
+psycopg[binary]==3.2.9
+itsdangerous==2.2.0
+tzdata==2025.2
+mcp==1.30.0
+pydantic==2.14.4
+starlette==0.46.2

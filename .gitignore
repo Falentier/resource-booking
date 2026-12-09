@@ -1,0 +1,10 @@
+/private/
+/data_not_sent/
+/evaluation-finetune/
+/docs/
+/.github/modernize/
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.log

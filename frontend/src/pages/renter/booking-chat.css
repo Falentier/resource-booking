@@ -1,0 +1,202 @@
+.workspace.workspace--chat {
+  height: 100dvh;
+  min-height: 32rem;
+  grid-template-rows: 76px minmax(0, 1fr);
+}
+
+.workspace--chat > .workspace-content {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 0;
+}
+
+.booking-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.booking-chat-heading {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.booking-chat-heading p {
+  margin-top: 8px;
+}
+
+.booking-chat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.booking-chat-tools select {
+  padding: 0 .65rem;
+  width: auto;
+}
+
+.booking-chat-card {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+  gap: 16px;
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.booking-chat-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 4px;
+}
+
+.booking-chat-assistant {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.booking-chat-log {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.booking-chat-message {
+  justify-self: start;
+  max-inline-size: min(100%, 72ch);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f6f5fc;
+  overflow-wrap: anywhere;
+}
+
+.booking-chat-message[data-role='user'] {
+  background: var(--soft);
+}
+
+.booking-chat-message strong {
+  color: var(--purple);
+  font-size: .875rem;
+}
+
+.booking-chat-message p {
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.booking-chat-status p {
+  margin-top: 10px;
+}
+
+.booking-chat-receipt {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.booking-chat-receipt.requested { background: #e5f4eb; }
+.booking-chat-receipt .badge { background: white; color: #116d4c; }
+.booking-chat-receipt-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.booking-chat-receipt h2 { font-size: 1.125rem; }
+.booking-chat-receipt button { margin-top: 10px; }
+
+.booking-chat-card .error {
+  margin: 0;
+}
+
+.booking-chat-retry {
+  justify-self: start;
+}
+
+.booking-chat-draft {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f6f5fc;
+}
+
+.booking-chat-draft h2 {
+  font-size: 1.125rem;
+}
+
+.booking-chat-draft dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.booking-chat-draft dt {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.booking-chat-draft dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.booking-chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  align-items: end;
+}
+
+.booking-chat-composer label {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.booking-chat-composer textarea {
+  width: 100%;
+  min-height: 44px;
+  max-height: min(24dvh, 12rem);
+  padding: .55rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.booking-chat-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.booking-chat-keyboard { grid-column: 1 / -1; font-size: .875rem; }
+
+@media (max-width: 700px) {
+  .workspace.workspace--chat {
+    display: grid;
+    min-height: 38rem;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .workspace--chat > .sidebar { grid-row: auto; }
+  .booking-chat-heading { gap: 8px; margin-bottom: 12px; }
+  .booking-chat-card { gap: 10px; }
+}
+
+@media (max-width: 360px) {
+  .workspace.workspace--chat { min-height: 42rem; }
+}
