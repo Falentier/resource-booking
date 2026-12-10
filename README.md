@@ -4,6 +4,16 @@ A React and TypeScript app for booking meeting rooms and equipment. FastAPI hand
 
 Renters can submit a request through the form or through Thai and English booking chat. An administrator approves the request to reserve the slot. The form and chat share the same booking rules.
 
+## Design decisions, assumptions, and trade-offs
+
+**Assumptions.** The demo runs locally on Windows for one organization with renter and admin roles. The organization has an admin who reviews requests. Booking dates and operating hours use Asia/Bangkok time. The booking interface uses weekday, one-hour slots and shows up to seven days ahead. [Booking rules](backend/app/bookings.py) · [Booking schedule](frontend/src/utils/bookingSchedule.ts)
+
+- **Approval controls reservations.** Pending requests leave the slot open so renters can submit competing requests. PostgreSQL enforces the no-overlap rule when an admin approves one, including concurrent approval attempts. This adds PostgreSQL setup and means availability can change while a request is pending. [Booking service](backend/app/bookings.py) · [Database constraint](backend/app/schema.sql)
+- **The form and chat share the booking rules.** Chat can prepare a draft from Thai or English text. FastAPI validates tool arguments and checks the booking rules, and the renter reviews the draft before submitting it for admin approval. The extra review step gives renters a chance to catch a misread date, time, or device. The form works without a model server. [Chat service](backend/app/chat.py)
+- **The LoRA adapter ships separately.** The repository carries the trained adapter, and the base Typhoon weights are downloaded during optional chat setup. This keeps the clone small and lets the adapter be updated independently. Chat setup requires the model download and a local inference process. [Windows launcher](runtime/Start-Booking.ps1)
+
+**Intentional simplifications.** The demo covers individual booking requests and in-app review. Recurring bookings, email notifications, and production hosting are outside its scope so setup and testing can focus on the approval workflow. MCP runs on localhost and exposes read-only tools so booking changes still go through the app's review flow. [MCP service](backend/app/booking_mcp.py)
+
 ## Run locally on Windows
 
 ### 1. Install both sets of dependencies
@@ -16,7 +26,7 @@ python -m venv .\backend\.venv
 npm.cmd ci --prefix .\frontend
 ```
 
-The Python command installs FastAPI and MCP into the environment the launcher uses. The npm command installs React and Vite from the lockfile. Both are required after cloning. If you see **Frontend dependencies are missing**, run the npm command above from the repository root. npm 11.17.0 may warn about the esbuild install script. On the tested Windows x64 setup, the install and build succeeded despite that warning. [Python dependencies](requirements.txt) · [Frontend lockfile](frontend/package-lock.json)
+The Python command installs FastAPI and MCP into the environment the launcher uses. The npm command installs React and Vite from the lockfile. Both are required after cloning. If you see **Frontend dependencies are missing**, run the npm command above from the repository root. npm 11.17.0 may warn about the esbuild install script. On the tested Windows x64 setup, the install and build succeeded despite that warning. [Python dependencies](requirements.txt) · [Frontend dependencies](frontend/package.json) · [Frontend lockfile](frontend/package-lock.json)
 
 ### 2. Connect to PostgreSQL
 
