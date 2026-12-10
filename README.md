@@ -141,6 +141,8 @@ Replace `REPLACE_WITH_PID` with the number from the first command. Only after co
 
 ## Workflows
 
+See the [architecture diagram](architecture/README.md) for the frontend, backend, chat, and MCP component relationships.
+
 ### Web booking
 
 **Sign in → Choose a resource and time → Review and send → Admin approves or rejects → Track in My Bookings**
